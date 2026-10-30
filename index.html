@@ -104,6 +104,12 @@ legend small { font-weight: 400; color: var(--sub); font-size: 15px; margin-left
 .ai-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 10px; }
 .ai button.go { min-height: 54px; padding: 6px 24px; font: inherit; font-size: 19px; font-weight: 700; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); cursor: pointer; }
 .ai button.go:disabled { opacity: .5; cursor: not-allowed; }
+.ai button.sub { min-height: 54px; padding: 6px 18px; font: inherit; font-size: 17px; font-weight: 700; border: 1.5px solid var(--accent); border-radius: 8px; background: var(--panel); color: var(--accent); cursor: pointer; }
+.ai-pop { max-width: min(92vw, 420px); padding: 20px; border: 2px solid var(--brass-line); border-radius: 12px; background: var(--panel); color: var(--ink); font-size: 18px; line-height: 1.7; }
+.ai-pop::backdrop { background: rgba(0, 0, 0, .45); }
+.ai-pop h3 { margin: 0 0 10px; font-size: 21px; color: var(--brass); }
+.ai-pop p { margin: 0 0 10px; }
+.ai-pop button.go { min-height: 54px; padding: 6px 24px; font: inherit; font-size: 19px; font-weight: 700; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); cursor: pointer; width: 100%; }
 .left-count { font-weight: 700; }
 .ai-out { margin-top: 12px; }
 .ai-out p { margin: 0 0 6px; }
@@ -290,15 +296,21 @@ details.dev pre { white-space: pre-wrap; word-break: break-all; background: var(
           <label for="aiq" class="note" style="margin:0 0 8px;display:block">状況やお悩みを、話すように書いてください。項目を自動で選び直します。</label>
           <div class="examples" id="aiex"></div>
           <textarea id="aiq" maxlength="300" placeholder="例：同窓会で、少しかっこよく見せたいです。"></textarea>
-          <div class="ai-row"><button type="button" class="go" id="aib">AIに相談する</button><span class="left-count" id="ail">残り10回</span></div>
+          <div class="ai-row"><button type="button" class="go" id="aib">AIに相談する</button><button type="button" class="sub" id="aimore">追加質問</button><span class="left-count" id="ail">残り20回</span></div>
           <div class="ai-out" id="aio" aria-live="polite"></div>
+          <dialog class="ai-pop" id="aipop" aria-labelledby="aipop-t">
+            <h3 id="aipop-t">追加で質問したいとき</h3>
+            <p>いまの相談の文章に、<b>聞きたいことを書き足して</b>、もう一度「<b>AIに相談する</b>」を押してください。</p>
+            <p class="note">AIは前の相談を覚えていません。前の内容も、文章に残したまま書き足してください。追加の相談も、1回に数えます。</p>
+            <button type="button" class="go" id="aipop-ok">わかりました</button>
+          </dialog>
         </fieldset>
         <fieldset class="ai eva"><legend>お気に入りの服を点数にする（AI）<small>相談と合わせて、回数に限りがあります</small></legend>
           <p class="note" style="margin:0 0 10px">気になる服のページのアドレス（URL）を貼ってください。いまの入力（体型・場面・季節・色）と照らして、100点満点で評価します。最大4点まで入れられます。</p>
           <div id="evitems"></div>
           <div class="ai-row"><button type="button" class="small" id="evadd">＋ 服を1点ふやす</button></div>
           <p class="note" style="margin:10px 0 0"><b>ご注意：</b>AIはお店のページを開いて読むことができません。アドレスだけだと商品が分からないことがあります。<b>商品名・色・素材を、メモ欄に書いて</b>いただくと、正確になります。</p>
-          <div class="ai-row"><button type="button" class="go" id="evb">AIに点数をつけてもらう</button><span class="left-count" id="evl">残り10回</span></div>
+          <div class="ai-row"><button type="button" class="go" id="evb">AIに点数をつけてもらう</button><span class="left-count" id="evl">残り20回</span></div>
           <div class="ai-out" id="evo" aria-live="polite"></div>
         </fieldset>
 
@@ -1058,15 +1070,17 @@ function render() {
   aiStatus();
 }
 
-/* ============ 7. AI相談（お試し10回） ============ */
+/* ============ 7. AI相談（お試し20回） ============ */
 /* AIの呼び出し口：Claudeの中ではsample機能、自分のサイトでは /api/ai（Cloudflare側にAPIキーを隠した中継）を使う */
 const LINE_NOTE = "続きをご希望の方は、野田さんのLINEにご連絡ください。";
 const RELAY = "https://kesera-ai.kogentext.workers.dev"; // ケセラ共通のAI中継所（回数もここで数えます）
-let FROM_KESERA = false;
+let FROM_KESERA = false, FROM_FRIEND = false; // FROM_FRIEND：近しい方への専用リンク（?from=friend）。100回まで
 try {
   if (/[?&]from=kesera/.test(location.search)) sessionStorage.setItem("kigonashi-from", "kesera");
-  FROM_KESERA = sessionStorage.getItem("kigonashi-from") === "kesera";
-} catch (e) { FROM_KESERA = /[?&]from=kesera/.test(location.search); }
+  else if (/[?&]from=friend/.test(location.search)) sessionStorage.setItem("kigonashi-from", "friend");
+  const fromV = sessionStorage.getItem("kigonashi-from");
+  FROM_KESERA = fromV === "kesera"; FROM_FRIEND = fromV === "friend";
+} catch (e) { FROM_KESERA = /[?&]from=kesera/.test(location.search); FROM_FRIEND = !FROM_KESERA && /[?&]from=friend/.test(location.search); }
 function deviceId() {
   try {
     let d = localStorage.getItem("kigonashi-did");
@@ -1084,7 +1098,7 @@ function applyServerCount(left, limit) {
 }
 async function relayPost(task, prompt) {
   let r;
-  try { r = await fetch(RELAY, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ task, prompt, from: FROM_KESERA ? "kesera" : "", did: deviceId() }) }); }
+  try { r = await fetch(RELAY, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ task, prompt, from: FROM_KESERA ? "kesera" : FROM_FRIEND ? "friend" : "", did: deviceId() }) }); }
   catch (x) { const e = new Error("net"); e.detail = "通信できません"; throw e; }
   let j = null; try { j = await r.json(); } catch (e) {}
   if (j) applyServerCount(j.left, j.limit);
@@ -1097,13 +1111,13 @@ async function getSample() {
   if (!/^https?:$/.test(location.protocol)) return null;
   return { json: async (prompt) => (await relayPost("kigonashi", prompt)).data };
 }
-let MAXTRY = 10;
+let MAXTRY = FROM_FRIEND ? 100 : 20;
 let used = 0;
 try { used = Math.min(MAXTRY, Math.max(0, parseInt(localStorage.getItem("kigonashi-used") || "0", 10) || 0)); } catch (e) {}
 function saveUsed() { try { localStorage.setItem("kigonashi-used", String(used)); } catch (e) {} }
 function aiStatus() {
   const left = MAXTRY - used;
-  const doneMsg = FROM_KESERA ? "今月の回数を使いきりました。来月、またお使いいただけます。" : "お試しは終わりました。" + LINE_NOTE;
+  const doneMsg = FROM_KESERA ? "今月の回数を使いきりました。来月、またお使いいただけます。" : "お試しの回数を使いきりました。" + LINE_NOTE;
   const leftMsg = FROM_KESERA ? `今月あと${left}回` : `残り${left}回`;
   document.getElementById("ail").textContent = left > 0 ? leftMsg : doneMsg;
   document.getElementById("aib").disabled = left <= 0;
@@ -1218,6 +1232,17 @@ ${text}
   } finally { aiStatus(); }
 }
 document.getElementById("aib").addEventListener("click", askAI);
+(function () {
+  const pop = document.getElementById("aipop"), q = document.getElementById("aiq");
+  function openPop() { if (pop.showModal) pop.showModal(); else pop.setAttribute("open", ""); }
+  function closePop() {
+    if (pop.close) pop.close(); else pop.removeAttribute("open");
+    q.focus(); q.setSelectionRange(q.value.length, q.value.length);
+  }
+  document.getElementById("aimore").addEventListener("click", openPop);
+  document.getElementById("aipop-ok").addEventListener("click", closePop);
+  pop.addEventListener("click", e => { if (e.target === pop) closePop(); });
+})();
 
 
 /* ============ 帽子・小物の提案 ============ */
