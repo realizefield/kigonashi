@@ -828,14 +828,12 @@ function effMood(s, level) {
   return [...e];
 }
 function uniq(a) { return [...new Set(a)]; }
-/* 新しい場面は、近い場面と同じ考え方で服を組み立てる（表示と相談には、選んだ名前をそのまま使う） */
-const SCENE_ALIAS = { "新年会": "同窓会", "忘年会": "同窓会", "新人歓迎コンパ": "同窓会", "送別会": "同窓会", "結婚式": "フォーマル" };
-const sceneBase = v => SCENE_ALIAS[v] || v;
 
 function gen(s, level) {
   const M = s.gender[0] === "男性";
-  const scene = sceneBase(s.scene[0]), T = CLIM.T + bodyAdj(s), warm = T < 20, hot = T >= 23, cold = T < 8, cool = T < 14;
-  const dressy = ["同窓会", "パーティー", "フォーマル"].includes(scene), formal = scene === "フォーマル", isDate = scene === "デート";
+  const scene = s.scene[0], T = CLIM.T + bodyAdj(s), warm = T < 20, hot = T >= 23, cold = T < 8, cool = T < 14;
+  const wedding = scene === "結婚式";
+  const dressy = ["同窓会", "パーティー", "フォーマル", "新年会", "送別会", "結婚式"].includes(scene), formal = scene === "フォーマル" || wedding, isDate = scene === "デート";
   const mood = effMood(s, level), has = m => mood.includes(m);
   const pal = PAL[s.color[0]];
   const dandy = has("ダンディー");
@@ -852,7 +850,12 @@ function gen(s, level) {
   // トップス
   if (scene === "運動・ランニング") it.top = { label: hot ? "速乾のスポーツTシャツ" : "速乾の長袖スポーツシャツ", q: hot ? "速乾 スポーツ Tシャツ" : "速乾 長袖 スポーツ シャツ", collar: false, short };
   else if (scene === "部屋着") it.top = { label: warm ? "やわらかいスウェット" : "綿のTシャツ", q: warm ? "スウェット トレーナー" : "Tシャツ 綿", collar: false, short };
+  else if (wedding) it.top = { label: M ? "白のワイシャツ" : "上品なとろみブラウス", q: M ? "ワイシャツ 白 形態安定 長袖" : "ブラウス 上品 フォーマル とろみ", collar: true, short: false };
   else if (formal) it.top = { label: M ? "白のワイシャツ" : "白のブラウス", q: M ? "ワイシャツ 白 形態安定 長袖" : "ブラウス 白 フォーマル", collar: true, short: false };
+  else if (scene === "新年会") it.top = { label: M ? "白かうす色の襟付きシャツ" : "華やかなとろみブラウス", q: M ? "ドレスシャツ 長袖 白 無地" : "とろみ ブラウス 華やか 上品", collar: true, short: false };
+  else if (scene === "忘年会") it.top = { label: M ? "汚れが目立ちにくい無地のニット" : "汚れが目立ちにくいとろみカットソー", q: M ? "クルーネック ニット 長袖 無地 濃い色" : "とろみ カットソー 長袖 無地", collar: false, short: false };
+  else if (scene === "新人歓迎コンパ") it.top = { label: M ? (hot ? "ポロシャツ" : "ボタンダウンシャツ") : "明るい色のシャツブラウス", q: M ? (hot ? "ポロシャツ" : "ボタンダウンシャツ 長袖") : "シャツブラウス とろみ 明るい", collar: true, short };
+  else if (scene === "送別会") it.top = { label: M ? (cool ? "ポロカラーのニット" : "無地の襟付きシャツ") : "襟付きの薄手ニット", q: M ? (cool ? "ポロニット 長袖 ウール" : "シャツ 長袖 無地 襟付き") : "襟付き ニット 薄手", collar: true, short: false };
   else if (scene === "パーティー") it.top = { label: M ? "きれいめの襟付きシャツ" : "とろみブラウス", q: M ? "ドレスシャツ 長袖 無地" : "とろみ ブラウス 上品", collar: true, short: false };
   else if (collar && cool) it.top = { label: M ? "ポロカラーのニット" : "襟付きの薄手ニット", q: M ? "ポロニット 長袖 ウール" : "襟付き ニット 薄手", collar: true, short };
   else if (collar) it.top = { label: M ? (!hot || scene === "同窓会" ? "ボタンダウンシャツ" : "ポロシャツ") : "シャツブラウス", q: M ? (!hot || scene === "同窓会" ? "ボタンダウンシャツ 長袖" : "ポロシャツ") : "シャツブラウス とろみ", collar: true, short };
@@ -879,7 +882,9 @@ function gen(s, level) {
   let layer = null;
   const pre = warm ? "" : "薄手の";
   if (formal) layer = { label: M ? "濃紺か黒のスーツジャケット" : "きちんとしたジャケット", q: M ? "スーツ ジャケット 濃紺 ストレッチ" : "セレモニー ジャケット 黒 ノーカラー", jacket: true };
-  else if (scene === "同窓会" || scene === "パーティー" || (dandy && ["街歩き","スーパー・買い物"].includes(scene))) layer = { label: pre + (M ? "紺系のジャケット" : "きれいめジャケット"), q: M ? "ジャケット ストレッチ" : "ジャケット きれいめ", jacket: true };
+  else if (scene === "忘年会") layer = { label: "脱ぎ着しやすい薄手のジャケット", q: "ジャケット 薄手 ストレッチ 軽量", jacket: true };
+  else if (scene === "新人歓迎コンパ") layer = warm ? { label: "薄手のカーディガン", q: "カーディガン 薄手" } : null;
+  else if (scene === "同窓会" || scene === "パーティー" || scene === "新年会" || scene === "送別会" || (dandy && ["街歩き","スーパー・買い物"].includes(scene))) layer = { label: pre + (M ? "紺系のジャケット" : "きれいめジャケット"), q: M ? "ジャケット ストレッチ" : "ジャケット きれいめ", jacket: true };
   else if (isDate) layer = (warm || dandy) ? { label: pre + (M ? "紺系のジャケット" : "きれいめジャケット"), q: M ? "ジャケット ストレッチ" : "ジャケット きれいめ", jacket: true } : (has("あったか") ? { label: "薄手のカーディガン", q: "カーディガン 薄手" } : null);
   else if (scene === "運動・ランニング") layer = warm ? { label: has("あったか") ? "軽量ダウンベスト" : "ウインドブレーカー", q: has("あったか") ? "軽量 ダウンベスト" : "ウインドブレーカー 軽量 反射" } : null;
   else if (scene === "旅行") layer = warm ? { label: "軽くたためる羽織り", q: "ライトジャケット 軽量 撥水 パッカブル" } : null;
@@ -917,7 +922,9 @@ function gen(s, level) {
     else if (scene === "散歩" || scene === "旅行") b = { label: "軽量ストレッチパンツ", q: "ストレッチパンツ 軽量 撥水" };
     else if (formal) b = { label: "スーツのスラックス（上着とそろえる）", q: "スーツ スラックス ストレッチ ウエストゴム" };
     else if (isDate) b = { label: "きれいめのストレッチパンツ", q: "パンツ きれいめ ストレッチ" };
-    else if (scene === "同窓会" || scene === "パーティー" || (dandy && scene === "街歩き")) b = { label: "ウエストゴムのきれいめスラックス", q: "スラックス ウエストゴム" };
+    else if (scene === "忘年会") b = { label: "座りやすいストレッチのきれいめパンツ", q: "パンツ きれいめ ストレッチ ウエストゴム" };
+    else if (scene === "新人歓迎コンパ") b = { label: "ストレートのチノパン", q: "チノパン ストレート ストレッチ" };
+    else if (scene === "同窓会" || scene === "パーティー" || scene === "新年会" || scene === "送別会" || (dandy && scene === "街歩き")) b = { label: "ウエストゴムのきれいめスラックス", q: "スラックス ウエストゴム" };
     else if (scene === "スーパー・買い物") b = { label: "はき心地の楽なイージーパンツ", q: "イージーパンツ" };
     else b = { label: wide ? "ワイドテーパードのチノパン" : "ストレートのチノパン", q: wide ? "ワイドテーパード チノパン" : "チノパン ストレート" };
     b.kind = "pants";
@@ -926,8 +933,12 @@ function gen(s, level) {
     else if (scene === "運動・ランニング") b = { label: "ストレッチのトレーニングパンツ", q: "トレーニングパンツ ストレッチ 速乾", kind: "pants" };
     else if (scene === "散歩" || scene === "旅行") b = { label: "ストレッチパンツ", q: "ストレッチパンツ 軽量 撥水", kind: "pants" };
     else if (scene === "スーパー・買い物") b = { label: "ストレートパンツ", q: "ストレートパンツ ウエストゴム", kind: "pants" };
+    else if (wedding) b = { label: "膝丈の上品なスカート（上着とそろえる）", q: "スカート 膝丈 上品 フォーマル 紺", kind: "skirt", len: "knee" };
     else if (formal) b = { label: "膝丈のセレモニースカート", q: "セレモニー スカート 膝丈 黒", kind: "skirt", len: "knee" };
-    else if (scene === "パーティー" || isDate) b = { label: "ミモレ丈のきれいめスカート", q: "ミモレ丈 スカート 上品 とろみ", kind: "skirt", len: "midi" };
+    else if (scene === "忘年会") b = { label: "座りやすいウエストゴムのパンツ", q: "ストレートパンツ ウエストゴム きれいめ", kind: "pants" };
+    else if (scene === "新人歓迎コンパ") b = { label: "きれいめのストレートパンツ", q: "ストレートパンツ きれいめ ストレッチ", kind: "pants" };
+    else if (scene === "送別会") b = { label: "センタープレスのきれいめパンツ", q: "センタープレス パンツ きれいめ", kind: "pants" };
+    else if (scene === "パーティー" || scene === "新年会" || isDate) b = { label: "ミモレ丈のきれいめスカート", q: "ミモレ丈 スカート 上品 とろみ", kind: "skirt", len: "midi" };
     else if ((wide || has("さわやか")) && !dandy) b = { label: "ミモレ丈のスカート", q: "ミモレ丈 スカート", kind: "skirt" };
     else b = { label: "センタープレスのパンツ", q: "センタープレス パンツ", kind: "pants" };
   }
@@ -953,7 +964,7 @@ function gen(s, level) {
     if (it.layer) { it.layer.color = pal.bottom; it.layer.cn = pal.bottomN; }
   }
   // 靴
-  const shoes = { 街歩き: "きれいめスニーカー", "スーパー・買い物": "履きやすいスニーカー", 散歩: "ウォーキングシューズ", 旅行: "歩きやすいウォーキングシューズ", "運動・ランニング": "ランニングシューズ", 部屋着: "ルームシューズ", 同窓会: M ? "革靴風のスニーカー" : "ローヒールのパンプス", パーティー: M ? "きれいめの革靴" : "ローヒールのパンプス", フォーマル: M ? "黒の革靴" : "黒のローヒールパンプス", デート: M ? "きれいめスニーカー" : "ローヒールのきれいめシューズ" }[scene];
+  const shoes = { 街歩き: "きれいめスニーカー", "スーパー・買い物": "履きやすいスニーカー", 散歩: "ウォーキングシューズ", 旅行: "歩きやすいウォーキングシューズ", "運動・ランニング": "ランニングシューズ", 部屋着: "ルームシューズ", 同窓会: M ? "革靴風のスニーカー" : "ローヒールのパンプス", 新年会: M ? "きれいめの革靴" : "ローヒールのパンプス", 忘年会: "脱ぎ履きしやすいきれいめシューズ", 新人歓迎コンパ: "きれいめスニーカー", 送別会: M ? "革靴風のスニーカー" : "ローヒールのパンプス", 結婚式: M ? "黒の革靴" : "ローヒールのパンプス", パーティー: M ? "きれいめの革靴" : "ローヒールのパンプス", フォーマル: M ? "黒の革靴" : "黒のローヒールパンプス", デート: M ? "きれいめスニーカー" : "ローヒールのきれいめシューズ" }[scene];
   it.shoes = { label: shoes, q: shoes.replace("の", " "), color: pal.shoe, cn: "" };
   if (dandy && ["街歩き","スーパー・買い物"].includes(scene)) { it.shoes.label = M ? "革靴風のスニーカー" : "ローヒールのきれいめシューズ"; it.shoes.q = M ? "革靴風 スニーカー 軽量" : "ローヒール シューズ きれいめ"; }
   // 帽子
@@ -993,7 +1004,7 @@ function gen(s, level) {
     let bg;
     if (scene === "散歩" || scene === "運動・ランニング") bg = { label: "ウエストポーチ", q: "ウエストポーチ 軽量", shape: "waist" };
     else if (scene === "スーパー・買い物") bg = { label: "軽いトートバッグ", q: "トートバッグ 軽量 大容量", shape: "tote" };
-    else if (scene === "同窓会" || scene === "パーティー" || formal || (isDate && !M)) bg = M ? { label: "セカンドバッグ", q: "セカンドバッグ 本革調", shape: "clutch" } : { label: "小ぶりのハンドバッグ", q: "ハンドバッグ 小さめ 軽量", shape: "tote" };
+    else if (scene === "同窓会" || scene === "パーティー" || scene === "新年会" || scene === "送別会" || formal || (isDate && !M)) bg = M ? { label: "セカンドバッグ", q: "セカンドバッグ 本革調", shape: "clutch" } : { label: "小ぶりのハンドバッグ", q: "ハンドバッグ 小さめ 軽量", shape: "tote" };
     else bg = { label: "斜めがけショルダーバッグ", q: "ショルダーバッグ 斜めがけ 軽量", shape: "shoulder" };
     bg.color = bc[0]; bg.cn = bc[1];
     it.bag = bg;
@@ -1033,6 +1044,10 @@ function gen(s, level) {
     it.shoes.color = "#1c1c20"; it.shoes.cn = "黒";
     if (it.bag) { it.bag.color = "#1c1c20"; it.bag.cn = "ブラック"; }
   }
+  if (wedding) {
+    if (!M && !it.top.dress) { it.top.color = "#efd9d6"; it.top.cn = "淡いピンクベージュ（白は避けます）"; }
+    if (M && it.layer) { it.layer.label = "濃紺のスーツジャケット"; it.layer.color = "#1f2a44"; it.layer.cn = "濃紺"; if (!it.bottom.hidden) { it.bottom.color = "#1f2a44"; it.bottom.cn = "上着とそろえた同じ色"; } }
+  }
   it.wide = wide; it.M = M; it.warm = warm; it.T = T; it.scene = scene; it.mood = mood;
   return it;
 }
@@ -1047,6 +1062,11 @@ function pointFor(level, it, s) {
     if (["街歩き","スーパー・買い物","散歩"].includes(it.scene)) return { title: "足元を白のきれいなスニーカーに", why: "足元がすっきり整うと、いつもの服も軽やかな印象に。きれいなスニーカーから試してみましょう。", q: `${g} 白 スニーカー 軽量` };
     if (it.scene === "フォーマル") return { title: "靴・バッグ・ベルトを黒でそろえる", why: "フォーマルでは、小物の色をそろえると、きちんとした印象になります。光る飾りや大きなロゴは避けます。", q: `${g} 黒 ${it.M ? "革靴 ベルト" : "パンプス バッグ"} フォーマル` };
     if (it.scene === "パーティー") return it.M ? { title: "ポケットチーフを1枚", why: "白か淡い色のチーフを胸ポケットに少し見せると、華やかさが出ます。", q: "メンズ ポケットチーフ 白" } : { title: "光る小物を1つだけ", why: "ネックレスやブローチなど、顔に近い小物を1つ足すと、華やかさが出ます。多すぎると派手になるので、1つにします。", q: "レディース ネックレス 上品 パール調" };
+    if (it.scene === "結婚式") return it.M ? { title: "白かシルバーのネクタイと、白のチーフ", why: "お祝いの席の定番です。黒のネクタイは弔事を連想させるので避けます。", q: "メンズ ネクタイ シルバー 白 フォーマル" } : { title: "パールのネックレスを1つ", why: "お祝いの席にふさわしく、顔まわりが明るくなります。白一色の服は花嫁の色なので、小物で上品に華やかさを足します。", q: "レディース パール ネックレス フォーマル" };
+    if (it.scene === "新年会") return it.M ? { title: "明るい色のポケットチーフ", why: "新年のお祝いの席です。胸ポケットに少し見せると、華やかさが出ます。", q: "メンズ ポケットチーフ 淡い色" } : { title: "明るい色のスカーフかブローチ", why: "顔に近い小物を1つ足すと、新年らしい華やかさが出ます。", q: "レディース スカーフ ブローチ 上品" };
+    if (it.scene === "忘年会") return { title: "脱ぎ履きしやすい靴と、きれいな靴下", why: "座敷のお店では、靴を脱ぐことがあります。靴下の清潔感と、脱ぎ履きのしやすさが安心です。", q: `${g} 脱ぎ履きしやすい きれいめ シューズ` };
+    if (it.scene === "新人歓迎コンパ") return { title: "顔まわりが明るい、清潔なトップス", why: "第一印象が決まる席です。白や淡い色を顔の近くに置くと、親しみやすく見えます。", q: `${g} ${it.top.q} 淡い色` };
+    if (it.scene === "送別会") return { title: "シワのない襟付きのトップス", why: "写真に写る機会が多い席です。前日にシワを伸ばしておくだけで、きちんとした印象になります。", q: `${g} ${it.top.q}` };
     if (it.scene === "デート") return { title: "シワのない、白に近いトップス", why: "顔まわりが明るくなり、清潔感が伝わります。前日にシワを伸ばしておくだけで、印象が変わります。", q: `${g} ${it.top.q} ホワイト` };
     if (it.scene === "同窓会") return { title: "伊達メガネを1本", why: "顔まわりの印象が決まります。軽いものなら、長時間かけても疲れません。", q: `${g} 伊達メガネ 軽量` };
     return { title: "襟ぐりが伸びていない1枚", why: "毎日着る服ほど、襟元のヨレが印象を決めます。1枚替えるだけで、気分も変わります。", q: `${g} ${it.top.q}` };
@@ -1568,7 +1588,7 @@ const HATDB = {
   "ウォーキング用メッシュ帽": { star: 1, size: "あご紐つきや、汗を吸う内側のものが快適です。色は無地にします。", men: 1, wom: 1 }
 };
 function hatsFor(s, it, info, h) {
-  const M = !!it.M, bmi = info.bmi, T = CLIM.T, sc = sceneBase(s.scene[0]), fin = s.finish[0], body = s.body || [];
+  const M = !!it.M, bmi = info.bmi, T = CLIM.T, sc = s.scene[0], fin = s.finish[0], body = s.body || [];
   const tall = M ? h >= 172 : h >= 164, short = M ? h < 160 : h < 152;
   const color = (OPT.color.find(c => c[1] === s.color[0]) || ["お洋服"])[0];
   const R = {};
@@ -1588,7 +1608,7 @@ function hatsFor(s, it, info, h) {
   if (s.taste.includes("きれいめ") || s.taste.includes("上品")) { add("ハンチング", 1, "上品なお好みに合います"); add("ソフトハット（中折れ）", 1); add("ベレー帽", 1); add("つば広ハット", 1); }
   if (sc === "散歩") { add("ウォーキング用メッシュ帽", 2, "散歩に動きやすい帽子です"); add("キャップ", 1); }
   if (sc === "旅行") { add("つば広ハット", 1); add("バケットハット", 2, "折りたためて旅行向きです"); add("キャップ", 1); }
-  if (sc === "同窓会" || sc === "パーティー" || sc === "フォーマル") { add("ハンチング", 1); add("ソフトハット（中折れ）", 1); add("ベレー帽", 1); add("キャップ", -2); }
+  if (["同窓会","パーティー","フォーマル","新年会","送別会","結婚式"].includes(sc)) { add("ハンチング", 1); add("ソフトハット（中折れ）", 1); add("ベレー帽", 1); add("キャップ", -2); }
   if (body.includes("汗っかき") || body.includes("暑がり")) { add("ウォーキング用メッシュ帽", 1); add("バケットハット", 1, "汗や暑さに強い素材を選べます"); }
   if (body.includes("寒がり") || body.includes("冷え性")) add("ニット帽", 2, "寒がりの方は、頭を温めると楽になります");
   const arr = Object.keys(R).map(k => ({ k, sc: R[k].sc + (HATDB[k].star === 1 ? 0.3 : 0), why: [...new Set(R[k].why)].slice(0, 2) })).sort((a, b) => b.sc - a.sc);
@@ -1599,7 +1619,7 @@ function hatsFor(s, it, info, h) {
   return pick.slice(0, 4).map(x => ({ name: x.k, star: HATDB[x.k].star, why: x.why.length ? x.why.join("。") + "。" : "お好みと体型に合います。", size: HATDB[x.k].size, color }));
 }
 function accItemsFor(s, it, info, h) {
-  const M = !!it.M, T = CLIM.T, sc = sceneBase(s.scene[0]), bmi = info.bmi, big = bmi >= 25 || (M ? h >= 175 : h >= 165), small = M ? h < 160 : h < 152;
+  const M = !!it.M, T = CLIM.T, sc = s.scene[0], bmi = info.bmi, big = bmi >= 25 || (M ? h >= 175 : h >= 165), small = M ? h < 160 : h < 152;
   const cand = [];
   cand.push({ p: 5, n: "革ベルトのシンプルな腕時計", w: "文字盤は白か紺で、細すぎず太すぎないものです。手元が上品になり、きちんと感が出ます。" });
   if (T < 14) cand.push({ p: 6, n: M ? "無地のマフラー" : "無地のストール", w: "顔まわりが明るくなり、首元もあたたかいです。服の3色の中の1色にそろえます。" });
@@ -1612,7 +1632,7 @@ function accItemsFor(s, it, info, h) {
   return cand.sort((a, b) => b.p - a.p).slice(0, 3);
 }
 function accNgFor(s, it, info, h) {
-  const M = !!it.M, sc = sceneBase(s.scene[0]), big = info.bmi >= 25 || (M ? h >= 175 : h >= 165), small = M ? h < 160 : h < 152;
+  const M = !!it.M, sc = s.scene[0], big = info.bmi >= 25 || (M ? h >= 175 : h >= 165), small = M ? h < 160 : h < 152;
   const L = [
     { x: "大きなロゴや、柄の多いバッグ・キャップ", y: "ロゴのない無地。色は服の3色以内にそろえる" },
     { x: "くたびれたバッグ・汚れた靴", y: "手入れをした靴とバッグ。清潔感は小物から決まります" },
@@ -1620,7 +1640,7 @@ function accNgFor(s, it, info, h) {
   ];
   if (sc !== "部屋着") L.push({ x: M ? "白いスポーツソックスを、革靴やきれいめの靴に合わせる" : "くるぶしまでのスポーツソックスを、きれいめの服に合わせる", y: "靴や裾に合わせた、無地の靴下" });
   L.push(big ? { x: "小さすぎるバッグや、細いチェーンのバッグ", y: "ほどよく大きさのあるバッグで、全体のバランスをとる" } : small ? { x: "大きすぎるバッグや、つばの広すぎる帽子", y: "体に合う小ぶりなもの。軽く見えます" } : { x: "ポケットがふくらむほど、物を入れる", y: "バッグにまとめて、すっきりさせる" });
-  if (sc === "街歩き" || sc === "同窓会") L.push({ x: "ウエストポーチを前や横にかける", y: "斜めがけの小さなバッグ。きれいめには、ウエストポーチは避けます" });
+  if (["街歩き","同窓会","新年会","送別会","結婚式"].includes(sc)) L.push({ x: "ウエストポーチを前や横にかける", y: "斜めがけの小さなバッグ。きれいめには、ウエストポーチは避けます" });
   return L.slice(0, 5);
 }
 function renderExtras(s, it, info, h) {
